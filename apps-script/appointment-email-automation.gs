@@ -32,26 +32,50 @@ var THANKYOU_TITLES = [
 ];
 
 function processNewBookings() {
+  var t0 = Date.now();
+  // Checkpoint logs. Since Oct 2026 some runs hang ~32 min inside a Google service
+  // call and die with "We're sorry, a server error occurred" — the last checkpoint
+  // in the Executions log shows WHICH call hung (or, if none appear, that the run
+  // hung before any of this code started).
+  function step(label) { console.log('[' + (Date.now() - t0) + 'ms] ' + label); }
+  step('start');
+
   var now = new Date();
-  // 2h window covers an hourly trigger even if it fires late; the 'thankYouSent'
-  // tag prevents any duplicate send from the overlap.
-  var lookback = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  // 3h window: covers an hourly trigger that fires late AND up to two consecutive
+  // failed runs. The 'thankYouSent' tag prevents any duplicate send from the overlap.
+  var lookback = new Date(now.getTime() - 3 * 60 * 60 * 1000);
   var cal = CalendarApp.getDefaultCalendar();
+  step('calendar handle ok');
 
   // This Calendar read is the storage op that threw RESOURCE_EXHAUSTED on 6/30 —
   // retry transient Google backend blips instead of failing the run.
   var events = withRetry(function () {
     return cal.getEvents(lookback, new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000));
   });
+  step('getEvents ok: ' + events.length + ' events');
 
-  var myEmail = Session.getActiveUser().getEmail();
+  // Resolved lazily — most runs find no booking, so skip this service call then.
+  var myEmail = null;
+  function getMyEmail() {
+    if (myEmail === null) myEmail = Session.getActiveUser().getEmail();
+    return myEmail;
+  }
 
   events.forEach(function (event) {
     var title = event.getTitle();
     var isTarget = THANKYOU_TITLES.some(function (t) { return title.indexOf(t) !== -1; });
     if (!isTarget) return;
     if (event.getDateCreated() < lookback) return;        // only freshly-created
-    if (event.getTag('thankYouSent') === 'true') return;  // already emailed — idempotent
+    var sent = event.getTag('thankYouSent');
+    if (sent === 'true') return;                          // already emailed — idempotent
+    if (sent === 'sending') {
+      // A previous run claimed this event, then died before confirming the send
+      // (e.g. hung in GmailApp/setTag). Never risk a duplicate client email.
+      console.warn('NOT resending "' + title + '" (' + event.getId() + '): a previous ' +
+        'run died mid-send. Check Gmail > Sent; send manually if it is missing.');
+      return;
+    }
+    step('processing "' + title + '"');
 
     var description = event.getDescription() || '';
     var nameMatch = description.match(/Booked by\s+([^\n<]+)/);
@@ -65,10 +89,10 @@ function processNewBookings() {
       guestEmail = emailMatch[0];
     } else {
       var other = event.getGuestList(true)
-        .filter(function (g) { return g.getEmail() !== myEmail; })[0];
+        .filter(function (g) { return g.getEmail() !== getMyEmail(); })[0];
       guestEmail = other ? other.getEmail() : (event.getCreators()[0] || '');
     }
-    if (!guestEmail || guestEmail === myEmail) return;
+    if (!guestEmail || guestEmail === getMyEmail()) return;
 
     var subject = 'Thank you for booking, ' + firstName + '! | ' + title;
     var html;
@@ -78,10 +102,14 @@ function processNewBookings() {
       console.warn('AI unavailable, sending fallback: ' + e);
       html = thankYouFallback(firstName);
     }
+    // Claim BEFORE sending, confirm AFTER. If the run dies between the two, the
+    // next run sees 'sending' and skips (with a warning) instead of re-emailing.
+    event.setTag('thankYouSent', 'sending');
     GmailApp.sendEmail(guestEmail, subject, '', { htmlBody: html });
     event.setTag('thankYouSent', 'true');   // guard against re-send next run
-    console.log('Thank-you email sent to ' + guestEmail);
+    step('Thank-you email sent to ' + guestEmail);
   });
+  step('done');
 }
 
 /** Hand-written thank-you used whenever the AI call is unavailable. */
@@ -155,9 +183,13 @@ function withRetry(fn, opts) {
       var msg = String(err);
       if (msg.indexOf('RESOURCE_EXHAUSTED') === -1 &&
           msg.indexOf('reading from storage') === -1 &&
-          msg.indexOf('Internal error') === -1) {
+          msg.indexOf('Internal error') === -1 &&
+          msg.indexOf('server error occurred') === -1 &&   // "We're sorry, a server error occurred…"
+          msg.indexOf('Service error') === -1) {
         throw err;                 // not transient — surface the real error
       }
+      console.warn('Transient error (attempt ' + (i + 1) + '/' + tries + '): ' + msg);
+      if (i === tries - 1) break;  // don't sleep after the final attempt
       Utilities.sleep(delayMs);
       delayMs *= 2;                // back off: 1s, 2s, 4s…
     }

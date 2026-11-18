@@ -15,7 +15,8 @@
  *   • Script Property GEMINI_API_KEY  — Gemini key (managed in Google AI Studio,
  *     NOT hardcoded here). Used by generateAIEmail(); falls back to a hand-written
  *     template if absent/failing.
- *   • One time-based trigger on processNewBookings (hourly).
+ *   • One time-based trigger on processNewBookings (hourly intended; as of Nov 2026
+ *     it fires every 5 min — the lock + time budget below make either safe).
  *
  * Reminder emails (day-before / day-of) are NOT handled here — those live in the
  * separate "Deem Creative Booking" project (Code.gs → sendReminders). Do not add
@@ -31,27 +32,89 @@ var THANKYOU_TITLES = [
   'Quick Chat with Michael',
 ];
 
+// Diagnosis (Nov 2026, from the Executions log): the "We're sorry, a server error
+// occurred" failures are Google-side executor stalls, not a hang in this code.
+//   • The 32:00 failures log NOTHING — not even 'start' — so this function never
+//     began; and 32 min is far past the 6-min script limit, which would have
+//     fired first had any code been running. No retry in here can reach them.
+//   • The one partial failure (11/16 5:57) began 2m10s late, took 8.6s between two
+//     adjacent lines and 11s for getDefaultCalendar, then was killed by the platform
+//     (no "Transient error" warning, so it was not a catchable exception).
+//   • Rate ≈ 0.3% of runs. The trigger fires every 5 min (~2,000 runs/week), which
+//     is why that small rate still produces several failure emails a week.
+// What this code CAN do on a sick executor: never overlap with itself, never run
+// up against the 6-min limit, and never risk a duplicate client email.
+var RUN_BUDGET_MS = 3 * 60 * 1000;     // stop picking up new events after 3 min
+var AI_BUDGET_MS  = 2 * 60 * 1000;     // past 2 min, skip Gemini and use the fallback
+
 function processNewBookings() {
+  var t0 = Date.now();
+  // Checkpoint logs: the last one in the Executions log shows where a run stalled
+  // (none at all = the run never started; see the diagnosis above).
+  function step(label) { console.log('[' + (Date.now() - t0) + 'ms] ' + label); }
+  function elapsed() { return Date.now() - t0; }
+  step('start');
+
+  // One run at a time. A stalled run can outlive the 5-min trigger interval; without
+  // this, a second run could read the same event's tag before the first claims it and
+  // email the client twice. If another run holds the lock, exit cleanly — the 3h
+  // lookback lets the next run pick up anything this one skips.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) {
+    step('another run is in progress — exiting');
+    return;
+  }
+  try {
+    processNewBookings_(step, elapsed);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function processNewBookings_(step, elapsed) {
   var now = new Date();
-  // 2h window covers an hourly trigger even if it fires late; the 'thankYouSent'
-  // tag prevents any duplicate send from the overlap.
-  var lookback = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  // 3h window: covers a late trigger, runs skipped by the lock or the time budget,
+  // and a stalled run (up to 32 min) plus the runs after it. The 'thankYouSent' tag prevents any duplicate send from the overlap.
+  var lookback = new Date(now.getTime() - 3 * 60 * 60 * 1000);
   var cal = CalendarApp.getDefaultCalendar();
+  step('calendar handle ok');
 
   // This Calendar read is the storage op that threw RESOURCE_EXHAUSTED on 6/30 —
   // retry transient Google backend blips instead of failing the run.
   var events = withRetry(function () {
     return cal.getEvents(lookback, new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000));
   });
+  step('getEvents ok: ' + events.length + ' events');
 
-  var myEmail = Session.getActiveUser().getEmail();
+  // Resolved lazily — most runs find no booking, so skip this service call then.
+  var myEmail = null;
+  function getMyEmail() {
+    if (myEmail === null) myEmail = Session.getActiveUser().getEmail();
+    return myEmail;
+  }
 
-  events.forEach(function (event) {
+  for (var i = 0; i < events.length; i++) {
+    var event = events[i];
     var title = event.getTitle();
     var isTarget = THANKYOU_TITLES.some(function (t) { return title.indexOf(t) !== -1; });
-    if (!isTarget) return;
-    if (event.getDateCreated() < lookback) return;        // only freshly-created
-    if (event.getTag('thankYouSent') === 'true') return;  // already emailed — idempotent
+    if (!isTarget) continue;
+    if (event.getDateCreated() < lookback) continue;      // only freshly-created
+    var sent = event.getTag('thankYouSent');
+    if (sent === 'true') continue;                        // already emailed — idempotent
+    if (sent === 'sending') {
+      // A previous run claimed this event, then died before confirming the send
+      // (e.g. hung in GmailApp/setTag). Never risk a duplicate client email.
+      console.warn('NOT resending "' + title + '" (' + event.getId() + '): a previous ' +
+        'run died mid-send. Check Gmail > Sent; send manually if it is missing.');
+      continue;
+    }
+    // Time budget: on a slow executor, stop BEFORE starting another email rather than
+    // risk the 6-min kill mid-send. The next run picks this event up.
+    if (elapsed() > RUN_BUDGET_MS) {
+      step('time budget reached — leaving remaining events for the next run');
+      break;
+    }
+    step('processing "' + title + '"');
 
     var description = event.getDescription() || '';
     var nameMatch = description.match(/Booked by\s+([^\n<]+)/);
@@ -65,23 +128,34 @@ function processNewBookings() {
       guestEmail = emailMatch[0];
     } else {
       var other = event.getGuestList(true)
-        .filter(function (g) { return g.getEmail() !== myEmail; })[0];
+        .filter(function (g) { return g.getEmail() !== getMyEmail(); })[0];
       guestEmail = other ? other.getEmail() : (event.getCreators()[0] || '');
     }
-    if (!guestEmail || guestEmail === myEmail) return;
+    if (!guestEmail || guestEmail === getMyEmail()) continue;
 
     var subject = 'Thank you for booking, ' + firstName + '! | ' + title;
     var html;
-    try {
-      html = generateAIEmail(description, title, firstName);
-    } catch (e) {
-      console.warn('AI unavailable, sending fallback: ' + e);
+    if (elapsed() > AI_BUDGET_MS) {
+      // UrlFetchApp has no timeout option, so a slow Gemini call can't be cut short —
+      // when the run is already slow, don't start one.
+      console.warn('Run is slow (' + elapsed() + 'ms) — skipping Gemini, sending fallback');
       html = thankYouFallback(firstName);
+    } else {
+      try {
+        html = generateAIEmail(description, title, firstName);
+      } catch (e) {
+        console.warn('AI unavailable, sending fallback: ' + e);
+        html = thankYouFallback(firstName);
+      }
     }
+    // Claim BEFORE sending, confirm AFTER. If the run dies between the two, the
+    // next run sees 'sending' and skips (with a warning) instead of re-emailing.
+    event.setTag('thankYouSent', 'sending');
     GmailApp.sendEmail(guestEmail, subject, '', { htmlBody: html });
     event.setTag('thankYouSent', 'true');   // guard against re-send next run
-    console.log('Thank-you email sent to ' + guestEmail);
-  });
+    step('Thank-you email sent to ' + guestEmail);
+  }
+  step('done');
 }
 
 /** Hand-written thank-you used whenever the AI call is unavailable. */
@@ -155,9 +229,13 @@ function withRetry(fn, opts) {
       var msg = String(err);
       if (msg.indexOf('RESOURCE_EXHAUSTED') === -1 &&
           msg.indexOf('reading from storage') === -1 &&
-          msg.indexOf('Internal error') === -1) {
+          msg.indexOf('Internal error') === -1 &&
+          msg.indexOf('server error occurred') === -1 &&   // "We're sorry, a server error occurred…"
+          msg.indexOf('Service error') === -1) {
         throw err;                 // not transient — surface the real error
       }
+      console.warn('Transient error (attempt ' + (i + 1) + '/' + tries + '): ' + msg);
+      if (i === tries - 1) break;  // don't sleep after the final attempt
       Utilities.sleep(delayMs);
       delayMs *= 2;                // back off: 1s, 2s, 4s…
     }

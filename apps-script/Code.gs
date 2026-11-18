@@ -1507,8 +1507,40 @@ function buildMessageAlertHtml(a) {
     '</div>';
 }
 
+// Diagnosis (Nov 2026, from the Executions log): the "We're sorry, a server error
+// occurred" failures on this function are Google-side executor stalls, not a hang in
+// here. The 32:00 failures log NOTHING, and 32 min is far past the 6-min script limit,
+// which would have fired first had any code been running. No retry in here can reach
+// them. Rate ~0.3% of runs, but the trigger fires every 5 min (~2,000 runs/week), so
+// that still means several failure emails a week. What this code CAN do on a sick
+// executor: never overlap with itself, never run up against the 6-min limit, and never
+// email the owner the same visitor message twice.
+var ALERT_BUDGET_MS = 3 * 60 * 1000;   // stop sending new alerts after 3 min
+
 /** Email the owner about messages after the (created_at, id) cursor. */
 function notifyNewMessages() {
+  var t0 = Date.now();
+  // Checkpoint log: a stalled run shows no 'start' line at all, which is how the
+  // stalls above were told apart from a hang inside this function.
+  console.log('[0ms] notifyNewMessages start');
+
+  // One run at a time. A stalled run can outlive the 5-min trigger interval; without
+  // this, a second run could read the same cursor before the first advances it and
+  // email the same message twice. If another run holds the lock, exit cleanly — the
+  // cursor lets the next run pick up anything this one skips.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) {
+    console.log('notifyNewMessages: another run is in progress — exiting');
+    return;
+  }
+  try {
+    notifyNewMessages_(function () { return Date.now() - t0; });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function notifyNewMessages_(elapsed) {
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('SUPABASE_SERVICE_KEY');
   if (!key) { console.warn('notifyNewMessages: SUPABASE_SERVICE_KEY not set'); return; }
@@ -1526,10 +1558,17 @@ function notifyNewMessages() {
     // First run: seed from the newest existing row; send nothing.
     var seedAt = new Date().toISOString();
     var seedId = null;
-    var sres = UrlFetchApp.fetch(base + '?select=id,created_at&order=created_at.desc,id.desc&limit=1', opts);
-    if (sres.getResponseCode() === 200) {
-      var newest = JSON.parse(sres.getContentText());
-      if (newest && newest[0]) { seedAt = newest[0].created_at; seedId = newest[0].id; }
+    try {
+      var sres = UrlFetchApp.fetch(base + '?select=id,created_at&order=created_at.desc,id.desc&limit=1', opts);
+      if (sres.getResponseCode() === 200) {
+        var newest = JSON.parse(sres.getContentText());
+        if (newest && newest[0]) { seedAt = newest[0].created_at; seedId = newest[0].id; }
+      }
+    } catch (err) {
+      // Don't seed the cursor from a failed probe: seeding at "now" would skip any
+      // message that arrived before it. Leave it unset and re-seed on the next run.
+      console.warn('notifyNewMessages: seed fetch failed, will retry next run: ' + err);
+      return;
     }
     props.setProperty('LAST_ALERTED_AT', seedAt);
     if (seedId) props.setProperty('LAST_ALERTED_ID', seedId);
@@ -1539,13 +1578,29 @@ function notifyNewMessages() {
   var filter = lastId
     ? '&or=' + encodeURIComponent('(created_at.gt.' + last + ',and(created_at.eq.' + last + ',id.gt.' + lastId + '))')
     : '&created_at=gt.' + encodeURIComponent(last);
-  var res = UrlFetchApp.fetch(base + '?order=created_at.asc,id.asc&limit=20' + filter, opts);
+  var res;
+  try {
+    res = UrlFetchApp.fetch(base + '?order=created_at.asc,id.asc&limit=20' + filter, opts);
+  } catch (err) {
+    // Platform hiccup on the call itself (seen 11/17: "Unexpected error while getting
+    // the method or property fetch on object UrlFetchApp"). Nothing was sent and the
+    // cursor has not moved, so the next run retries safely.
+    console.warn('notifyNewMessages: fetch failed, will retry next run: ' + err);
+    return;
+  }
   if (res.getResponseCode() !== 200) {
     console.warn('notifyNewMessages: fetch failed with HTTP ' + res.getResponseCode());
     return;
   }
   var rows = JSON.parse(res.getContentText());
   for (var i = 0; i < rows.length; i++) {
+    // Time budget: on a slow executor, stop BEFORE starting another email rather than
+    // being killed at the 6-min limit mid-send. The cursor advances per row, so the
+    // next run resumes exactly where this one stopped.
+    if (elapsed() > ALERT_BUDGET_MS) {
+      console.log('notifyNewMessages: time budget reached — leaving ' + (rows.length - i) + ' message(s) for the next run');
+      return;
+    }
     var m = formatMessageAlert(rows[i]);
     var mail = { to: CONFIG.OWNER_EMAIL, subject: m.subject, body: m.body, htmlBody: m.htmlBody, name: 'Deem Creative site' };
     if (m.replyTo) mail.replyTo = m.replyTo;

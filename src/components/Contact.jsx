@@ -10,8 +10,8 @@ import VCardButton from './VCardButton'
 
 const navLinks = [
   { label: 'Home',      to: '/' },
-  { label: 'Portfolio', to: '/portfolio' },
-  { label: 'Contact',   to: '/contact' },
+  { label: 'Portfolio', to: '/portfolio/' },
+  { label: 'Contact',   to: '/contact/' },
 ]
 
 const InstagramIcon = () => (
@@ -119,7 +119,7 @@ export default function Contact() {
             <div className="flex flex-wrap items-center gap-3">
               <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
                 <Link
-                  to="/contact#message"
+                  to="/contact/#message"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-brand-dark text-sm font-bold hover:bg-brand-light hover:text-white transition-colors"
                 >
                   <Send size={15} aria-hidden="true" /> Send a message
@@ -149,7 +149,7 @@ export default function Contact() {
             © {new Date().getFullYear()} Deem Creative. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
-            <Link to="/privacy" className="text-white/55 text-xs hover:text-white transition-colors">
+            <Link to="/privacy/" className="text-white/55 text-xs hover:text-white transition-colors">
               Privacy &amp; Cookies
             </Link>
             <button onClick={openBanner} className="text-white/55 text-xs hover:text-white transition-colors">

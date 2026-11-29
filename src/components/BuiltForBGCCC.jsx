@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react'
 import { useContent } from '../context/ContentContext'
 import { projects as localProjects } from '../data/projects'
 import { CASE_STUDIES, visibleStats } from '../data/caseStudies'
+import { withSlash } from '../lib/paths'
 
 const GALA_STILL = 'https://img.youtube.com/vi/8yVfb2hg0tk/maxresdefault.jpg'
 // film-still.jpg is a wide banner crop, so it is only the fallback if YouTube's frame is missing.
@@ -18,7 +19,7 @@ const zoom = 'w-full h-full object-cover motion-safe:transition-transform motion
 // Case-study route when the record has one, otherwise the project modal.
 function CardShell({ record, onProjectSelect, className, children }) {
   if (record.caseStudyPath) {
-    return <Link to={record.caseStudyPath} className={`${cardBase} ${className}`}>{children}</Link>
+    return <Link to={withSlash(record.caseStudyPath)} className={`${cardBase} ${className}`}>{children}</Link>
   }
   return (
     <button type="button" onClick={() => onProjectSelect?.(record)} className={`${cardBase} ${className}`}>

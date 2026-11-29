@@ -29,7 +29,7 @@ export default function StoryTeaser() {
           {STORIES.map((s, i) => (
             <motion.li key={s.id} variants={reveal}>
               <Link
-                to={`/story#${s.id}`}
+                to={`/story/#${s.id}`}
                 className="group block h-full rounded-xl bg-brand-mid border border-brand-border p-5 hover:border-brand-accent transition-colors"
               >
                 <p className="text-brand-light/80 text-xs font-semibold tracking-widest uppercase mb-2">
@@ -45,7 +45,7 @@ export default function StoryTeaser() {
         </motion.ol>
 
         <Link
-          to={`/writing/${WHITEPAPER.slug}`}
+          to={`/writing/${WHITEPAPER.slug}/`}
           className="group flex items-start gap-4 rounded-xl border border-brand-accent/60 bg-brand-navy/30 p-5 hover:bg-brand-navy/60 transition-colors"
         >
           <FileText size={22} className="text-brand-light flex-shrink-0 mt-0.5" aria-hidden="true" />

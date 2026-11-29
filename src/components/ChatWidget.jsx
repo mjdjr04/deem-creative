@@ -7,6 +7,7 @@ import { logChat } from '../lib/contentApi'
 import { useContent } from '../context/ContentContext'
 import { extractMessageDraft } from '../lib/messageDraft'
 import ChatMessageDraft from './ChatMessageDraft'
+import { withSlash, stripSlash } from '../lib/paths'
 
 // The assistant's name — change it here and it updates everywhere.
 const BOT_NAME = 'Deemo'
@@ -50,7 +51,7 @@ const NUDGES = {
 }
 
 // Shown when Deemo's draft was cut off before it finished.
-const DRAFT_FAILED = "I couldn't finish that draft — try again, or use the [contact form](/contact#message)."
+const DRAFT_FAILED = "I couldn't finish that draft — try again, or use the [contact form](/contact/#message)."
 
 // Site-authored notes appended to the API history only (never displayed), so the
 // model knows what became of a draft card.
@@ -73,7 +74,7 @@ const TOKEN_RE = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|(https?:\/\/[^\s)]+)/g
 
 // Any link that points at the on-site booking/calendar page.
 function isBookingTarget(t) {
-  return /^\/booking$|^book$|calendar\.app\.google|calendar\.google\.com/i.test(t)
+  return /^\/booking\/?$|^book$|calendar\.app\.google|calendar\.google\.com/i.test(t)
 }
 
 function tokenize(text) {
@@ -114,7 +115,7 @@ export default function ChatWidget({ onOpenProject }) {
   // Skips if the chat is open, already engaged, or this page already nudged.
   useEffect(() => {
     if (engaged.current || open) return
-    const path = location.pathname
+    const path = stripSlash(location.pathname)
     const cfg = NUDGES[path]
     if (!cfg || nudgedPaths.current.has(path)) return
     const t = setTimeout(() => {
@@ -154,20 +155,20 @@ export default function ChatWidget({ onOpenProject }) {
       const id = proj[1].trim()
       const match = (content?.projects?.items || []).find((p) => p.id === id)
       if (match?.caseStudyPath) {
-        navigate(match.caseStudyPath)
+        navigate(withSlash(match.caseStudyPath))
         setOpen(false)
       } else if (match && onOpenProject) {
         onOpenProject(match)
         setOpen(false)
       } else {
-        navigate('/portfolio')
+        navigate('/portfolio/')
         setOpen(false)
       }
       return
     }
-    const path = target === 'book' ? '/booking' : target
+    const path = target === 'book' ? '/booking/' : target
     if (path.startsWith('/')) {
-      navigate(path)
+      navigate(withSlash(path))
       setOpen(false)
     }
   }
@@ -176,7 +177,7 @@ export default function ChatWidget({ onOpenProject }) {
   const bookingButton = (label, key) => (
     <button
       key={key}
-      onClick={() => runAction('/booking')}
+      onClick={() => runAction('/booking/')}
       className="inline-flex items-center gap-1.5 align-middle mx-0.5 px-2.5 py-1 rounded-lg bg-brand-navy border border-brand-accent text-white text-xs font-semibold hover:bg-brand-accent transition-colors"
     >
       <CalendarCheck size={13} /> {label}

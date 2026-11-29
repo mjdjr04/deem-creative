@@ -31,7 +31,7 @@ export default function BookingLanding() {
             return (
               <Link
                 key={key}
-                to={`/booking/${key}`}
+                to={`/booking/${key}/`}
                 className="group flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-brand-light/50 hover:bg-white/[0.06]"
               >
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-light/15 text-brand-light">

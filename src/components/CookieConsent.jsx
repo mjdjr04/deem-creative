@@ -45,7 +45,7 @@ export default function CookieConsent() {
                   permission, we also use analytics (our own, Google Analytics,
                   and Cloudflare) to understand how visitors use the site. You can
                   decline non-essential cookies — the site works either way. See our{' '}
-                  <Link to="/privacy" onClick={closeBanner} className="text-brand-light underline hover:text-white">
+                  <Link to="/privacy/" onClick={closeBanner} className="text-brand-light underline hover:text-white">
                     Privacy &amp; Cookie Policy
                   </Link>.
                 </p>

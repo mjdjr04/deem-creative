@@ -8,7 +8,7 @@ const BookingContext = createContext()
 export function BookingProvider({ children }) {
   const navigate = useNavigate()
   const value = useMemo(
-    () => ({ open: () => navigate('/booking') }),
+    () => ({ open: () => navigate('/booking/') }),
     [navigate]
   )
   return (

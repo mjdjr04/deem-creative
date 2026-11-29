@@ -35,6 +35,6 @@ export default function BookingPage() {
     if (valid) document.title = `${kind.session.title} — Deem Creative`
   }, [valid, kind])
 
-  if (!valid) return <Navigate to="/booking" replace />
+  if (!valid) return <Navigate to="/booking/" replace />
   return <BookingFlow config={buildBookingConfig(kind)} />
 }

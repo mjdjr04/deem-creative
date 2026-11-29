@@ -100,7 +100,7 @@ export default function ExperienceHighlights() {
         )}
 
         <Link
-          to="/experience"
+          to="/experience/"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-white text-brand-dark font-semibold text-sm hover:bg-brand-light hover:text-white transition-colors"
         >
           See the full timeline <ArrowRight size={16} aria-hidden="true" />

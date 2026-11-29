@@ -174,10 +174,10 @@ export default function ProfilePage() {
               </a>
             )}
             <VCardButton className={`${btn} border border-brand-accent text-white hover:bg-brand-navy`} />
-            <Link to="/story" className={`${btn} border border-brand-border text-white/80 hover:border-brand-accent hover:text-white`}>
+            <Link to="/story/" className={`${btn} border border-brand-border text-white/80 hover:border-brand-accent hover:text-white`}>
               <BookOpen size={16} /> My story
             </Link>
-            <Link to={`/writing/${WHITEPAPER.slug}`} className={`${btn} border border-brand-border text-white/80 hover:border-brand-accent hover:text-white`}>
+            <Link to={`/writing/${WHITEPAPER.slug}/`} className={`${btn} border border-brand-border text-white/80 hover:border-brand-accent hover:text-white`}>
               <FileText size={16} /> Whitepaper
             </Link>
             {about.linkedinUrl && (
@@ -348,7 +348,7 @@ export default function ProfilePage() {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link to="/hire" className={`${btn} bg-white text-brand-dark hover:bg-brand-light hover:text-white`}>
+            <Link to="/hire/" className={`${btn} bg-white text-brand-dark hover:bg-brand-light hover:text-white`}>
               <Calendar size={16} /> Schedule a hiring call
             </Link>
             {vc.email && (

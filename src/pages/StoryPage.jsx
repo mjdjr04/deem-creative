@@ -91,13 +91,13 @@ export default function StoryPage() {
       <section className="py-16 md:py-20 bg-section-gradient section-divider">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row gap-4">
           <Link
-            to={`/writing/${WHITEPAPER.slug}`}
+            to={`/writing/${WHITEPAPER.slug}/`}
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-white text-brand-dark font-semibold text-sm hover:bg-brand-light hover:text-white transition-colors"
           >
             Read “{WHITEPAPER.title}” <ArrowRight size={16} aria-hidden="true" />
           </Link>
           <Link
-            to="/services"
+            to="/services/"
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-brand-accent text-white font-semibold text-sm hover:bg-brand-navy transition-colors"
           >
             Ways to work with me <ArrowRight size={16} aria-hidden="true" />

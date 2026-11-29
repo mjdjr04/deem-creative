@@ -74,7 +74,7 @@ function ServiceCard({ service }) {
               </ul>
               {service.door === 'hire' ? (
                 <Link
-                  to="/hire"
+                  to="/hire/"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-navy border border-brand-accent text-white text-sm font-semibold hover:bg-brand-accent transition-colors"
                 >
                   <Calendar size={15} /> Book a call with me <ArrowRight size={15} aria-hidden="true" />

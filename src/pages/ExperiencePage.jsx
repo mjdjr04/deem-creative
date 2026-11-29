@@ -35,7 +35,7 @@ export default function ExperiencePage() {
             transition={{ duration: 0.6 }}
           >
             <Link
-              to="/contact#message"
+              to="/contact/#message"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-white text-brand-dark font-semibold text-sm hover:bg-brand-light hover:text-white transition-colors"
             >
               Get in touch <ArrowRight size={16} aria-hidden="true" />

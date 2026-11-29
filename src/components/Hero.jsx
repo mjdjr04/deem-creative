@@ -86,7 +86,7 @@ export default function Hero() {
           <WatchReelButton />
           <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
             <Link
-              to="/portfolio"
+              to="/portfolio/"
               className="flex items-center gap-2 px-8 py-3.5 rounded-lg border-2 border-white text-white font-semibold text-base hover:bg-white hover:text-brand-dark transition-all"
             >
               View My Work <ArrowRight size={18} />

@@ -92,13 +92,13 @@ export default function WhitepaperPage() {
             <P>{paper.about}</P>
             <div className="flex flex-col sm:flex-row gap-3 mt-6">
               <Link
-                to="/contact#message"
+                to="/contact/#message"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-white text-brand-dark font-semibold text-sm hover:bg-brand-light hover:text-white transition-colors"
               >
                 Let’s talk about your event <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <Link
-                to="/work/bgccc-gala"
+                to="/work/bgccc-gala/"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-brand-accent text-white font-semibold text-sm hover:bg-brand-navy transition-colors"
               >
                 See the gala case study <ArrowRight size={16} aria-hidden="true" />

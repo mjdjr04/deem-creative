@@ -195,7 +195,7 @@ export default function CaseStudyPage() {
     if (study) window.scrollTo(0, 0)
   }, [slug, study])
 
-  if (!study) return <Navigate to="/portfolio" replace />
+  if (!study) return <Navigate to="/portfolio/" replace />
 
   const stats = visibleStats(study.stats)
   const next = CASE_STUDIES[study.next]
@@ -244,11 +244,11 @@ export default function CaseStudyPage() {
 
       <footer className="bg-brand-mid border-t border-brand-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex items-center justify-between gap-4">
-          <Link to="/portfolio" className="inline-flex items-center gap-2 text-white/65 hover:text-white transition-colors">
+          <Link to="/portfolio/" className="inline-flex items-center gap-2 text-white/65 hover:text-white transition-colors">
             <ArrowLeft size={16} aria-hidden="true" /> All work
           </Link>
           {next && (
-            <Link to={`/work/${study.next}`} className="text-right group">
+            <Link to={`/work/${study.next}/`} className="text-right group">
               <span className="block text-brand-light text-[11px] font-semibold tracking-widest uppercase">
                 Next project
               </span>

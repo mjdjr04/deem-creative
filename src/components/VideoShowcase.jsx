@@ -6,6 +6,7 @@ import { projects as localProjects } from '../data/projects'
 import { useContent } from '../context/ContentContext'
 import { slideshowReducer, initialState, SLIDE_MS } from '../lib/slideshow'
 import VideoOverlay from './VideoOverlay'
+import { withSlash } from '../lib/paths'
 
 const still = (id, size) => `https://img.youtube.com/vi/${id}/${size}.jpg`
 const reducedMotionQuery = () =>
@@ -166,7 +167,7 @@ export default function VideoShowcase({ items = SHOWCASE, onProjectSelect }) {
   const canAbout = !!record && (!!record.caseStudyPath || typeof onProjectSelect === 'function')
   const onAbout = () => {
     if (!record) return
-    if (record.caseStudyPath) navigate(record.caseStudyPath)
+    if (record.caseStudyPath) navigate(withSlash(record.caseStudyPath))
     else onProjectSelect?.(record)
   }
   const description = record?.brief || record?.summary || record?.shortDescription || ''

@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 import { DeemCreativeMark } from './DeemCreativeMark'
+import { withSlash } from '../lib/paths'
 
 function CardMedia({ project }) {
   if (project.mediaType === 'video' && project.mediaUrl) {
@@ -65,7 +66,7 @@ function CardMedia({ project }) {
 
 export default function ProjectCard({ project, onClick }) {
   const navigate = useNavigate()
-  const open = () => (project.caseStudyPath ? navigate(project.caseStudyPath) : onClick(project))
+  const open = () => (project.caseStudyPath ? navigate(withSlash(project.caseStudyPath)) : onClick(project))
   return (
     <motion.article
       layout

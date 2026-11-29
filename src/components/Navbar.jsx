@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X, ChevronDown } from 'lucide-react'
 import { DeemCreativeMark } from './DeemCreativeMark'
+import { stripSlash } from '../lib/paths'
 
 const LINKEDIN_URL = 'https://linkedin.com/in/michael-deem-jr'
 
@@ -16,17 +17,17 @@ const navLinks = [
   { label: 'Home',      to: '/' },
   {
     label: 'Portfolio',
-    to: '/portfolio',
+    to: '/portfolio/',
     children: [
-      { label: 'Projects',     to: '/portfolio?section=projects' },
-      { label: 'Updates',      to: '/portfolio?section=feed' },
-      { label: 'Social Media', to: '/portfolio?section=social' },
+      { label: 'Projects',     to: '/portfolio/?section=projects' },
+      { label: 'Updates',      to: '/portfolio/?section=feed' },
+      { label: 'Social Media', to: '/portfolio/?section=social' },
     ],
   },
-  { label: 'Experience', to: '/experience' },
-  { label: 'Story',     to: '/story' },
-  { label: 'Work with me', to: '/services' },
-  { label: 'Contact',   to: '/contact' },
+  { label: 'Experience', to: '/experience/' },
+  { label: 'Story',     to: '/story/' },
+  { label: 'Work with me', to: '/services/' },
+  { label: 'Contact',   to: '/contact/' },
 ]
 
 export default function Navbar() {
@@ -49,7 +50,11 @@ export default function Navbar() {
   const isActive = (to) => {
     if (!to) return false
     if (to === '/') return location.pathname === '/'
-    return location.pathname.startsWith(to)
+    // Links use '/portfolio/', but a visitor can arrive at '/portfolio' (dev
+    // server, typed URL), so compare without the trailing slash.
+    const target = stripSlash(to.split(/[?#]/)[0])
+    const path = stripSlash(location.pathname)
+    return path === target || path.startsWith(`${target}/`)
   }
 
   return (
@@ -143,7 +148,7 @@ export default function Navbar() {
             {/* Contact CTA */}
             <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} className="ml-2">
               <Link
-                to="/contact#message"
+                to="/contact/#message"
                 className="block px-5 py-2.5 rounded-lg bg-white text-brand-dark text-sm font-bold hover:bg-brand-light hover:text-white transition-colors"
               >
                 Get in touch
@@ -212,7 +217,7 @@ export default function Navbar() {
                 <LinkedInIcon /> Connect on LinkedIn
               </a>
               <Link
-                to="/contact#message"
+                to="/contact/#message"
                 onClick={closeMenu}
                 className="mt-4 block w-full py-3 rounded-lg bg-white text-brand-dark text-center font-bold hover:bg-brand-light hover:text-white transition-colors"
               >

@@ -8,6 +8,7 @@
 // layer. Every function is a no-op when analytics are disallowed.
 // ─────────────────────────────────────────────────────────────────────────────
 import { supabase, isSupabaseConfigured } from './supabase'
+import { stripSlash } from './paths'
 import {
   GA4_MEASUREMENT_ID,
   CLOUDFLARE_BEACON_TOKEN,
@@ -277,7 +278,8 @@ export function trackPageview(path) {
   if (!allowed) return
   // Strip any query string (e.g. ?ref=…) so campaign tags don't fragment the
   // "Top pages" list — attribution is captured separately via getCampaign().
-  const page = (path || window.location.pathname || '/').split('?')[0]
+  // Drop the trailing slash too: '/portfolio/' and '/portfolio' are one page.
+  const page = stripSlash((path || window.location.pathname || '/').split('?')[0])
 
   if (GA4_MEASUREMENT_ID && window.gtag) {
     window.gtag('event', 'page_view', { page_path: page, page_location: window.location.href })
@@ -289,7 +291,7 @@ export function trackPageview(path) {
 export function trackEvent(name, props = {}) {
   if (!allowed || !name) return
   // Clean-URL pathname (the app uses BrowserRouter — there is no location.hash).
-  const page = (window.location.pathname || '/').split('?')[0]
+  const page = stripSlash((window.location.pathname || '/').split('?')[0])
 
   if (GA4_MEASUREMENT_ID && window.gtag) {
     window.gtag('event', name, props)

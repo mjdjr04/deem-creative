@@ -196,21 +196,21 @@ export const emailsDefaults = {
   },
   meeting: {
     confirmation: {
-      subject: "You're booked — Zoom meeting with Michael Deem Jr.",
+      subject: "You're booked — open conversation with Michael Deem Jr.",
       heading: "You're booked!",
-      intro: 'Thanks for setting up a Zoom meeting with Michael Deem Jr. Looking forward to talking. Here are the details:',
+      intro: 'Thanks for setting up an open conversation with Michael Deem Jr. Looking forward to talking. Here are the details:',
     },
     reminderDayBefore: {
-      subject: 'Reminder: your Zoom meeting with Michael Deem Jr. is tomorrow',
+      subject: 'Reminder: your open conversation with Michael Deem Jr. is tomorrow',
       heading: 'See you tomorrow',
-      intro: 'A friendly reminder that your Zoom meeting with Michael Deem Jr. is tomorrow:',
+      intro: 'A friendly reminder that your open conversation with Michael Deem Jr. is tomorrow:',
     },
     reminderDayOf: {
-      subject: 'Reminder: your Zoom meeting with Michael Deem Jr. is today',
+      subject: 'Reminder: your open conversation with Michael Deem Jr. is today',
       heading: 'See you today',
-      intro: 'A friendly reminder that your Zoom meeting with Michael Deem Jr. is today:',
+      intro: 'A friendly reminder that your open conversation with Michael Deem Jr. is today:',
     },
-    zoomLine: 'Michael Deem Jr. will email you the Zoom link before the meeting.',
+    zoomLine: 'Michael Deem Jr. will email you the Zoom link before we talk.',
   },
 }
 

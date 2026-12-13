@@ -44,7 +44,11 @@ const ROUTES = {
   },
   booking: { title: 'Book a Meeting | Deem Creative', sitemap: false },
   'booking/networking': { title: 'Book a Networking Chat | Deem Creative', sitemap: false },
-  'booking/meeting': { title: 'Book a 30-Minute Zoom Meeting | Deem Creative', sitemap: false },
+  'booking/meeting': {
+    title: 'Book an Open Conversation | Deem Creative',
+    description: 'Book a 30-minute Zoom call with Michael Deem Jr. about an idea, a question, or anything on your mind. Your Zoom link comes with the confirmation.',
+    sitemap: false,
+  },
   'booking/consultation': { title: 'Book a Creative Consult | Deem Creative', sitemap: false },
   'booking/strategy': { title: 'Book a Strategy Session | Deem Creative', sitemap: false },
   hire: {

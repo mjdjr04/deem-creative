@@ -98,19 +98,20 @@ export const MEETING_KINDS = {
     ],
   },
 
-  // General "let's meet" Zoom call — not a project consult or a hiring call.
-  // Zoom only (one meeting type, so BookingFlow pre-selects it and shows no
-  // format picker); the server creates a unique Zoom link per booking.
+  // "Open Conversation": a general "let's meet" Zoom call — not a project
+  // consult or a hiring call. Zoom only (one meeting type, so BookingFlow
+  // pre-selects it and shows no format picker); the server creates a unique
+  // Zoom link per booking. Shares a daily cap with consultation (Code.gs).
   meeting: {
     apiType: 'meeting',
     inPicker: true,
     pickerBlurb: 'A 30-minute Zoom call about an idea, a question, or anything on your mind.',
     eyebrow: 'Deem Creative',
-    pageTitle: 'Book a 30-Minute Zoom Meeting',
+    pageTitle: 'Book an Open Conversation',
     pageSubtitle:
       "Have something you'd like to talk through? Pick a time — it goes straight onto the calendar, and your Zoom link arrives with the confirmation.",
     session: {
-      title: 'Zoom Meeting',
+      title: 'Open Conversation',
       durationMinutes: 30,
       description:
         "A 30-minute Zoom call to talk through an idea, a question, or something we could work on together. Tell me what's on your mind and I'll come prepared.",
@@ -125,12 +126,13 @@ export const MEETING_KINDS = {
       { value: 'zoom', label: 'Zoom', blurb: 'Your link comes with the confirmation email' },
     ],
     confirmedLines: {
-      zoom: 'This is a Zoom meeting — your link is in the confirmation email and on the calendar invite.',
+      zoom: 'This is a Zoom call — your link is in the confirmation email and on the calendar invite.',
     },
     fields: [
       { name: 'firstName', label: 'First name', type: 'text', required: true, half: true, placeholder: 'Jane', maxLength: 100, autoComplete: 'given-name' },
       { name: 'lastName', label: 'Last name', type: 'text', required: true, half: true, placeholder: 'Doe', maxLength: 100, autoComplete: 'family-name' },
-      { name: 'email', label: 'Email', type: 'email', required: true, placeholder: 'you@email.com', maxLength: 200, autoComplete: 'email' },
+      { name: 'email', label: 'Email', type: 'email', required: true, half: true, placeholder: 'you@email.com', maxLength: 200, autoComplete: 'email' },
+      { name: 'phone', label: 'Backup phone', type: 'tel', optional: true, half: true, placeholder: 'Only used if Zoom fails', maxLength: 50, autoComplete: 'tel' },
       { name: 'organization', label: 'Company / organization', type: 'text', optional: true, half: true, placeholder: 'Where you work', maxLength: 200, autoComplete: 'organization' },
       { name: 'roleTitle', label: 'Your role', type: 'text', optional: true, half: true, placeholder: 'e.g. Marketing Director', maxLength: 200, autoComplete: 'organization-title' },
       { name: 'projectOverview', label: 'What would you like to talk about?', type: 'textarea', required: true, rows: 4, maxLength: 2000, placeholder: "A few sentences on what's on your mind, so I can come prepared" },

@@ -20,7 +20,7 @@ const content = {
 describe('describeHours', () => {
   it('derives the hours string from CONFIG.TYPES windows', () => {
     expect(gs.describeHours()).toBe(
-      'Creative consults, networking chats and 30-minute Zoom meetings: Fridays 11 AM–6 PM and Saturdays 10 AM–3 PM (ET). Hiring calls: Monday–Friday 10 AM–5 PM (ET).'
+      'Creative consults, networking chats and open conversations (30-minute Zoom calls): Fridays 11 AM–6 PM and Saturdays 10 AM–3 PM (ET). Hiring calls: Monday–Friday 10 AM–5 PM (ET).'
     )
   })
 })

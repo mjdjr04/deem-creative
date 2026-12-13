@@ -55,15 +55,18 @@ var CONFIG = {
       calTitle: 'Networking Chat with Michael Deem Jr.',
       meetingTypes: ['zoom', 'phone'],
     },
+    // capGroup: types in the same group share ONE per-day cap, set in
+    // CAP_GROUPS below (their own maxPerDay is ignored).
     consultation: {
       slotMinutes: 30, windows: { 5: [11, 18], 6: [10, 15] },
       extraBusyCalendars: [SCHEDULE_CAL_ID],
-      maxPerDay: 3, bufferMinutes: 30,
+      capGroup: 'consultMeeting', bufferMinutes: 30,
       eventLabel: 'Creative Consult',
       calTitle: 'Creative Consult with Deem Creative',
       meetingTypes: ['zoom', 'in-person'],
     },
-    // General "let's meet" Zoom call. Same hours/days/cap/buffer as consultation.
+    // General "let's meet" Zoom call (shown as "Open Conversation"). Same
+    // hours/days/buffer as consultation, and shares its daily cap.
     // eventLabel/calTitle must NOT contain any THANKYOU_TITLES entry in
     // appointment-email-automation.gs ('Creative Strategy Session',
     // 'Meeting with Michael Deem Jr.', 'Quick Chat with Michael'), or the
@@ -71,9 +74,9 @@ var CONFIG = {
     meeting: {
       slotMinutes: 30, windows: { 5: [11, 18], 6: [10, 15] },
       extraBusyCalendars: [SCHEDULE_CAL_ID],
-      maxPerDay: 3, bufferMinutes: 30,
-      eventLabel: 'Zoom Meeting',
-      calTitle: 'Zoom Meeting — Michael Deem Jr.',
+      capGroup: 'consultMeeting', bufferMinutes: 30,
+      eventLabel: 'Open Conversation',
+      calTitle: 'Open Conversation with Michael Deem Jr.',
       meetingTypes: ['zoom'],
     },
     strategy: {
@@ -92,6 +95,13 @@ var CONFIG = {
       calTitle: 'Call with Michael Deem Jr.',
       meetingTypes: ['zoom', 'phone'],
     },
+  },
+
+  // Shared per-day caps: group name -> max bookings per calendar day across
+  // every type whose capGroup is that name. Creative Consults and Open
+  // Conversations together max out at 3 a day.
+  CAP_GROUPS: {
+    consultMeeting: 3,
   },
 
   MAX_DAYS_AHEAD: 60,      // can't book more than 60 days out
@@ -188,21 +198,21 @@ var TPL_DEFAULTS = {
   },
   meeting: {
     confirmation: {
-      subject: "You're booked — Zoom meeting with Michael Deem Jr.",
+      subject: "You're booked — open conversation with Michael Deem Jr.",
       heading: "You're booked!",
-      intro: 'Thanks for setting up a Zoom meeting with Michael Deem Jr. Looking forward to talking. Here are the details:',
+      intro: 'Thanks for setting up an open conversation with Michael Deem Jr. Looking forward to talking. Here are the details:',
     },
     reminderDayBefore: {
-      subject: 'Reminder: your Zoom meeting with Michael Deem Jr. is tomorrow',
+      subject: 'Reminder: your open conversation with Michael Deem Jr. is tomorrow',
       heading: 'See you tomorrow',
-      intro: 'A friendly reminder that your Zoom meeting with Michael Deem Jr. is tomorrow:',
+      intro: 'A friendly reminder that your open conversation with Michael Deem Jr. is tomorrow:',
     },
     reminderDayOf: {
-      subject: 'Reminder: your Zoom meeting with Michael Deem Jr. is today',
+      subject: 'Reminder: your open conversation with Michael Deem Jr. is today',
       heading: 'See you today',
-      intro: 'A friendly reminder that your Zoom meeting with Michael Deem Jr. is today:',
+      intro: 'A friendly reminder that your open conversation with Michael Deem Jr. is today:',
     },
-    zoomLine: 'Michael Deem Jr. will email you the Zoom link before the meeting.',
+    zoomLine: 'Michael Deem Jr. will email you the Zoom link before we talk.',
   },
 };
 
@@ -210,16 +220,17 @@ var TPL_DEFAULTS = {
 // and the owner notification. Types not listed use DEFAULT_INTAKE_LABELS.
 var DEFAULT_INTAKE_LABELS = {
   overview: 'Project overview', materialsDesc: 'Materials to review beforehand', materialsOwner: 'Materials',
-  ownerHeading: 'New Creative Consult booked', ownerSubject: 'New booking: ',
+  phone: 'Phone', ownerHeading: 'New Creative Consult booked', ownerSubject: 'New booking: ',
 };
 var INTAKE_LABELS = {
   recruiter: {
     overview: 'About the opportunity', materialsDesc: 'Job link / details', materialsOwner: 'Job link / details',
-    ownerHeading: 'New hiring call booked', ownerSubject: 'New hiring call: ',
+    phone: 'Phone', ownerHeading: 'New hiring call booked', ownerSubject: 'New hiring call: ',
   },
   meeting: {
     overview: 'What they want to talk about', materialsDesc: 'Link they shared', materialsOwner: 'Link',
-    ownerHeading: 'New Zoom meeting booked', ownerSubject: 'New Zoom meeting: ',
+    phone: 'Backup phone (if Zoom fails)',
+    ownerHeading: 'New Open Conversation booked', ownerSubject: 'New Open Conversation: ',
   },
 };
 function intakeLabels(bookingType) {
@@ -375,7 +386,7 @@ function doPost(e) {
       'Type: ' + tc.eventLabel + '\n' +
       'Name: ' + fullName + '\n' +
       'Email: ' + email + '\n' +
-      (phone ? 'Phone: ' + phone + '\n' : '') +
+      (phone ? labels.phone + ': ' + phone + '\n' : '') +
       (organization ? 'Organization: ' + organization + '\n' : '') +
       (bookingType === 'recruiter' || roleTitle ? 'Role / position: ' + roleTitle + '\n' : '') +
       'Meeting type: ' + typeLabel + '\n' +
@@ -531,14 +542,33 @@ function probeBusyCalendars() {
   });
 }
 
+/** Per-day cap rule for a booking type: { types: [...], maxPerDay }. A type
+ *  with a capGroup shares CONFIG.CAP_GROUPS[group] with every type in that
+ *  group; otherwise it is capped alone by its own maxPerDay (null = no cap).
+ *  Unknown types resolve to consultation, as typeConfig does. */
+function capRuleFor(type) {
+  var key = (CONFIG.TYPES && CONFIG.TYPES[type]) ? type : 'consultation';
+  var tc = CONFIG.TYPES[key];
+  var group = tc.capGroup;
+  if (group && CONFIG.CAP_GROUPS && CONFIG.CAP_GROUPS[group] != null) {
+    return {
+      types: Object.keys(CONFIG.TYPES).filter(function (k) { return CONFIG.TYPES[k].capGroup === group; }),
+      maxPerDay: CONFIG.CAP_GROUPS[group],
+    };
+  }
+  return { types: [key], maxPerDay: tc.maxPerDay != null ? tc.maxPerDay : null };
+}
+
 /** Open slot start times (ISO strings) for one booking type, honoring that
- *  type's duration, hours, days, buffer, and per-day cap plus the global
- *  notice/window. */
+ *  type's duration, hours, days, buffer, and per-day cap (shared across its
+ *  capGroup) plus the global notice/window. doPost re-checks a requested slot
+ *  against this list, so the cap is enforced at booking time too. */
 function getAvailableSlots(type) {
   var tc = typeConfig(type);
   var slotMin = tc.slotMinutes != null ? tc.slotMinutes : CONFIG.SLOT_MINUTES;
   var bufferMin = tc.bufferMinutes != null ? tc.bufferMinutes : CONFIG.BUFFER_MINUTES;
-  var maxPerDay = tc.maxPerDay != null ? tc.maxPerDay : null;
+  var capRule = capRuleFor(type);
+  var maxPerDay = capRule.maxPerDay;
 
   var now = new Date();
   var horizonMs = now.getTime() + CONFIG.MAX_DAYS_AHEAD * 86400000;
@@ -553,12 +583,13 @@ function getAvailableSlots(type) {
   // Extra calendars (free/busy only). Unpadded: computeSlots pads by buffer.
   busy = busy.concat(extraBusy(tc.extraBusyCalendars || [], now.getTime(), horizonMs + 86400000).busy);
 
-  // Count existing bookings OF THIS TYPE per calendar day, for the per-day cap.
+  // Count existing bookings of this type (or of any type in its cap group) per
+  // calendar day, for the per-day cap.
   var perDayCount = {};
   if (maxPerDay != null) {
     events.forEach(function (ev) {
       if (ev.getTag('deemBooking') !== 'true') return;
-      if (ev.getTag('bookingType') !== type) return;
+      if (capRule.types.indexOf(ev.getTag('bookingType')) === -1) return;
       var d = ev.getStartTime();
       var key = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
       perDayCount[key] = (perDayCount[key] || 0) + 1;
@@ -1247,7 +1278,7 @@ function describeWindows(w) {
 /** Public booking hours, derived from CONFIG.TYPES windows (strategy is hidden
  *  from the public picker, so it is not described). */
 function describeHours() {
-  return 'Creative consults, networking chats and 30-minute Zoom meetings: ' + describeWindows(windowsFor(CONFIG.TYPES.consultation)) +
+  return 'Creative consults, networking chats and open conversations (30-minute Zoom calls): ' + describeWindows(windowsFor(CONFIG.TYPES.consultation)) +
     '. Hiring calls: ' + describeWindows(windowsFor(CONFIG.TYPES.recruiter)) + '.';
 }
 
@@ -1459,7 +1490,7 @@ function sendOwnerEmail(d) {
         row('Format', MEETING_LABELS[d.meetingType]) +
         row('Name', escapeHtml(d.fullName)) +
         row('Email', escapeHtml(d.email)) +
-        (d.phone ? row('Phone', escapeHtml(d.phone)) : '') +
+        (d.phone ? row(labels.phone, escapeHtml(d.phone)) : '') +
         row('Company', escapeHtml(d.organization || '—')) +
         (isRecruiter || d.roleTitle ? row('Role / position', escapeHtml(d.roleTitle || '—')) : '') +
         row(labels.overview, escapeHtml(d.projectOverview)) +

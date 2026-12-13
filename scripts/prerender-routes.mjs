@@ -44,6 +44,7 @@ const ROUTES = {
   },
   booking: { title: 'Book a Meeting | Deem Creative', sitemap: false },
   'booking/networking': { title: 'Book a Networking Chat | Deem Creative', sitemap: false },
+  'booking/meeting': { title: 'Book a 30-Minute Zoom Meeting | Deem Creative', sitemap: false },
   'booking/consultation': { title: 'Book a Creative Consult | Deem Creative', sitemap: false },
   'booking/strategy': { title: 'Book a Strategy Session | Deem Creative', sitemap: false },
   hire: {

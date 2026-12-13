@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Coffee, MessageSquare, Compass, Clock, ArrowRight } from 'lucide-react'
+import { Coffee, MessageSquare, Compass, Video, Clock, ArrowRight } from 'lucide-react'
 import { MEETING_KINDS, PICKER_KINDS } from '../config/booking'
 
 // Icon per meeting kind (recruiter isn't in the picker).
 const KIND_ICONS = {
   networking: Coffee,
+  meeting: Video,
   consultation: MessageSquare,
   strategy: Compass,
 }

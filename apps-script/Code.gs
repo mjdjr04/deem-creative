@@ -42,7 +42,7 @@ var CONFIG = {
   WORK_END_HOUR: 15,       // last slot ends by 3:00 PM → last start 2:30 PM
   WORK_DAYS: [1, 2, 3, 4, 5],   // Mon–Fri (0 = Sun … 6 = Sat)
 
-  // Four booking types share the SAME calendar (so they can't double-book each
+  // Five booking types share the SAME calendar (so they can't double-book each
   // other) but each has its own duration, hours, days, per-day cap, buffer,
   // wording, and meeting formats. Keep durations in sync with
   // src/config/booking.js → MEETING_KINDS[*].session.durationMinutes.
@@ -62,6 +62,19 @@ var CONFIG = {
       eventLabel: 'Creative Consult',
       calTitle: 'Creative Consult with Deem Creative',
       meetingTypes: ['zoom', 'in-person'],
+    },
+    // General "let's meet" Zoom call. Same hours/days/cap/buffer as consultation.
+    // eventLabel/calTitle must NOT contain any THANKYOU_TITLES entry in
+    // appointment-email-automation.gs ('Creative Strategy Session',
+    // 'Meeting with Michael Deem Jr.', 'Quick Chat with Michael'), or the
+    // thank-you project would email these clients a second time.
+    meeting: {
+      slotMinutes: 30, windows: { 5: [11, 18], 6: [10, 15] },
+      extraBusyCalendars: [SCHEDULE_CAL_ID],
+      maxPerDay: 3, bufferMinutes: 30,
+      eventLabel: 'Zoom Meeting',
+      calTitle: 'Zoom Meeting — Michael Deem Jr.',
+      meetingTypes: ['zoom'],
     },
     strategy: {
       slotMinutes: 60, windows: { 5: [11, 18], 6: [10, 15] },
@@ -173,7 +186,45 @@ var TPL_DEFAULTS = {
     zoomLine: 'Michael Deem Jr. will email you the Zoom link before the session.',
     inPersonLine: 'Michael Deem Jr. will confirm the exact location with you (South Jersey area) before the session.',
   },
+  meeting: {
+    confirmation: {
+      subject: "You're booked — Zoom meeting with Michael Deem Jr.",
+      heading: "You're booked!",
+      intro: 'Thanks for setting up a Zoom meeting with Michael Deem Jr. Looking forward to talking. Here are the details:',
+    },
+    reminderDayBefore: {
+      subject: 'Reminder: your Zoom meeting with Michael Deem Jr. is tomorrow',
+      heading: 'See you tomorrow',
+      intro: 'A friendly reminder that your Zoom meeting with Michael Deem Jr. is tomorrow:',
+    },
+    reminderDayOf: {
+      subject: 'Reminder: your Zoom meeting with Michael Deem Jr. is today',
+      heading: 'See you today',
+      intro: 'A friendly reminder that your Zoom meeting with Michael Deem Jr. is today:',
+    },
+    zoomLine: 'Michael Deem Jr. will email you the Zoom link before the meeting.',
+  },
 };
+
+// Per-type wording for the intake answers in the calendar event description
+// and the owner notification. Types not listed use DEFAULT_INTAKE_LABELS.
+var DEFAULT_INTAKE_LABELS = {
+  overview: 'Project overview', materialsDesc: 'Materials to review beforehand', materialsOwner: 'Materials',
+  ownerHeading: 'New Creative Consult booked', ownerSubject: 'New booking: ',
+};
+var INTAKE_LABELS = {
+  recruiter: {
+    overview: 'About the opportunity', materialsDesc: 'Job link / details', materialsOwner: 'Job link / details',
+    ownerHeading: 'New hiring call booked', ownerSubject: 'New hiring call: ',
+  },
+  meeting: {
+    overview: 'What they want to talk about', materialsDesc: 'Link they shared', materialsOwner: 'Link',
+    ownerHeading: 'New Zoom meeting booked', ownerSubject: 'New Zoom meeting: ',
+  },
+};
+function intakeLabels(bookingType) {
+  return INTAKE_LABELS[bookingType] || DEFAULT_INTAKE_LABELS;
+}
 
 var MEETING_LABELS = { zoom: 'Zoom', 'in-person': 'In person', phone: 'Phone' };
 
@@ -248,7 +299,7 @@ function doPost(e) {
     }
 
     // Which kind of booking? Falls back to consultation for anything unexpected.
-    var VALID_TYPES = { networking: 1, consultation: 1, strategy: 1, recruiter: 1 };
+    var VALID_TYPES = { networking: 1, consultation: 1, strategy: 1, recruiter: 1, meeting: 1 };
     var bookingType = VALID_TYPES[f.type] ? f.type : 'consultation';
     var tc = typeConfig(bookingType);
 
@@ -258,7 +309,7 @@ function doPost(e) {
     var email = clean(f.email, 200);
     var phone = clean(f.phone, 50);
     var organization = clean(f.organization, 200);
-    var roleTitle = clean(f.roleTitle, 200); // recruiter only
+    var roleTitle = clean(f.roleTitle, 200); // recruiter (required), meeting (optional)
     var projectOverview = clean(f.projectOverview, 2000);
     var materials = clean(f.materials, 2000); // optional
     var meetingType = String(f.meetingType || '').trim();
@@ -269,6 +320,7 @@ function doPost(e) {
       consultation: ['firstName', 'lastName', 'phone', 'organization', 'projectOverview'],
       strategy: ['firstName', 'lastName', 'phone', 'organization', 'projectOverview'],
       recruiter: ['firstName', 'lastName', 'phone', 'organization', 'roleTitle', 'projectOverview'],
+      meeting: ['firstName', 'lastName', 'projectOverview'], // Zoom only: no phone needed
     };
     var vals = { firstName: firstName, lastName: lastName, phone: phone, organization: organization, roleTitle: roleTitle, projectOverview: projectOverview };
     var missing = (REQUIRED[bookingType] || REQUIRED.consultation).some(function (k) { return !vals[k]; });
@@ -317,19 +369,20 @@ function doPost(e) {
 
     var location = meetingLocation(meetingType, phone, zoomUrl);
 
+    var labels = intakeLabels(bookingType);
     var description =
       'Booked via deemcreative.com\n\n' +
       'Type: ' + tc.eventLabel + '\n' +
       'Name: ' + fullName + '\n' +
       'Email: ' + email + '\n' +
-      'Phone: ' + phone + '\n' +
+      (phone ? 'Phone: ' + phone + '\n' : '') +
       (organization ? 'Organization: ' + organization + '\n' : '') +
-      (bookingType === 'recruiter' ? 'Role / position: ' + roleTitle + '\n' : '') +
+      (bookingType === 'recruiter' || roleTitle ? 'Role / position: ' + roleTitle + '\n' : '') +
       'Meeting type: ' + typeLabel + '\n' +
       (zoomUrl ? 'Zoom link: ' + zoomUrl + (zoom.password ? '  (passcode: ' + zoom.password + ')' : '') + '\n' : '') +
       '\n' +
-      (bookingType === 'recruiter' ? 'About the opportunity:\n' : 'Project overview:\n') + projectOverview +
-      (materials ? '\n\n' + (bookingType === 'recruiter' ? 'Job link / details:\n' : 'Materials to review beforehand:\n') + materials : '');
+      labels.overview + ':\n' + projectOverview +
+      (materials ? '\n\n' + labels.materialsDesc + ':\n' + materials : '');
 
     var cal = CalendarApp.getDefaultCalendar();
     var event = cal.createEvent(
@@ -351,6 +404,8 @@ function doPost(e) {
       firstName: firstName, email: email,
       start: start, end: end, meetingType: meetingType, bookingType: bookingType,
       zoomUrl: zoomUrl,
+      // Echo the topic back in the confirmation (general meetings only).
+      topic: bookingType === 'meeting' ? projectOverview : '',
     });
     sendOwnerEmail({
       fullName: fullName, email: email, phone: phone, organization: organization,
@@ -1192,7 +1247,7 @@ function describeWindows(w) {
 /** Public booking hours, derived from CONFIG.TYPES windows (strategy is hidden
  *  from the public picker, so it is not described). */
 function describeHours() {
-  return 'Creative consults and networking chats: ' + describeWindows(windowsFor(CONFIG.TYPES.consultation)) +
+  return 'Creative consults, networking chats and 30-minute Zoom meetings: ' + describeWindows(windowsFor(CONFIG.TYPES.consultation)) +
     '. Hiring calls: ' + describeWindows(windowsFor(CONFIG.TYPES.recruiter)) + '.';
 }
 
@@ -1290,6 +1345,7 @@ function sendClientEmail(kind, d) {
           row('When', when) +
           row('Duration', Math.max(1, Math.round((d.end.getTime() - d.start.getTime()) / 60000)) + ' minutes') +
           row('Format', typeLabel) +
+          (d.topic ? row('Topic', escapeHtml(d.topic)) : '') +
         '</table>' +
         calBtn +
         (d.zoomUrl
@@ -1394,26 +1450,26 @@ function buildIcs(d) {
 
 function sendOwnerEmail(d) {
   var isRecruiter = d.bookingType === 'recruiter';
-  var heading = isRecruiter ? 'New hiring call booked' : 'New Creative Consult booked';
+  var labels = intakeLabels(d.bookingType);
   var html =
     '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#1a2e4a">' +
-      '<h2 style="margin:0 0 16px">' + heading + '</h2>' +
+      '<h2 style="margin:0 0 16px">' + labels.ownerHeading + '</h2>' +
       '<table style="width:100%;border-collapse:collapse">' +
         row('When', formatRange(d.start, d.end)) +
         row('Format', MEETING_LABELS[d.meetingType]) +
         row('Name', escapeHtml(d.fullName)) +
         row('Email', escapeHtml(d.email)) +
-        row('Phone', escapeHtml(d.phone)) +
-        row('Company', escapeHtml(d.organization)) +
-        (isRecruiter ? row('Role / position', escapeHtml(d.roleTitle || '—')) : '') +
-        row(isRecruiter ? 'About the opportunity' : 'Project overview', escapeHtml(d.projectOverview)) +
-        row(isRecruiter ? 'Job link / details' : 'Materials', d.materials ? escapeHtml(d.materials) : '—') +
+        (d.phone ? row('Phone', escapeHtml(d.phone)) : '') +
+        row('Company', escapeHtml(d.organization || '—')) +
+        (isRecruiter || d.roleTitle ? row('Role / position', escapeHtml(d.roleTitle || '—')) : '') +
+        row(labels.overview, escapeHtml(d.projectOverview)) +
+        row(labels.materialsOwner, d.materials ? escapeHtml(d.materials) : '—') +
       '</table>' +
     '</div>';
 
   MailApp.sendEmail({
     to: CONFIG.OWNER_EMAIL,
-    subject: (isRecruiter ? 'New hiring call: ' : 'New booking: ') + d.fullName + ' (' + MEETING_LABELS[d.meetingType] + ')',
+    subject: labels.ownerSubject + d.fullName + ' (' + MEETING_LABELS[d.meetingType] + ')',
     htmlBody: html,
     name: CONFIG.BUSINESS_NAME,
     replyTo: d.email,

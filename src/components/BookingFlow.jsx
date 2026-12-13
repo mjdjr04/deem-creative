@@ -204,9 +204,12 @@ function FallbackCard({ message, onRetry }) {
 
 export default function BookingFlow({ config }) {
   const { fields, meetingTypes, meetingIcons = {}, apiType } = config
+  // A kind with a single meeting format (e.g. Zoom-only) skips the format
+  // picker: pre-select it so it's always sent with the booking.
+  const fixedMeetingType = meetingTypes && meetingTypes.length === 1 ? meetingTypes[0].value : ''
   const emptyForm = useMemo(
-    () => fields.reduce((acc, f) => { acc[f.name] = ''; return acc }, {}),
-    [fields],
+    () => fields.reduce((acc, f) => { acc[f.name] = ''; return acc }, { meetingType: fixedMeetingType }),
+    [fields, fixedMeetingType],
   )
 
   const [status, setStatus] = useState(BOOKING_API_URL ? 'loading' : 'unconfigured')
@@ -338,7 +341,7 @@ export default function BookingFlow({ config }) {
     }
 
     try {
-      const payload = { action: 'book', type: apiType, start: selectedSlot, timezone, turnstileToken: tsToken }
+      const payload = { action: 'book', type: apiType, start: selectedSlot, timezone, turnstileToken: tsToken, meetingType: form.meetingType }
       for (const f of fields) payload[f.name] = String(form[f.name] || '').trim()
 
       const res = await fetch(BOOKING_API_URL, {

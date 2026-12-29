@@ -27,9 +27,9 @@ export const socialOrgs = [
     org: 'JAG New Jersey',
     role: 'Social Media Marketing Assistant',
     sub: 'NJ Chamber of Commerce Foundation',
-    period: '2025–Present',
+    period: '2025–2026',
     blurb:
-      'Manage content strategy and publishing across Instagram, Facebook, LinkedIn, and X for New Jersey\'s JAG workforce-development program — driving 462% growth in Instagram views, 317% in reach, and 696% in audience interactions through branded graphics, carousels, and sponsor campaigns.',
+      'Managed content strategy and publishing across Instagram, Facebook, LinkedIn, and X for New Jersey\'s JAG workforce-development program — driving 462% growth in Instagram views, 317% in reach, and 696% in audience interactions through branded graphics, carousels, and sponsor campaigns.',
     link: { label: 'Instagram', url: 'https://www.instagram.com/jagnewjersey' },
     posts: [
       { title: 'Shine Collective Scholars', description: 'Recognition graphic celebrating JAG NJ students selected as Shine Collective Scholars.', image: '/assets/social/jag-nj/1-shine-collective-scholars.png' },

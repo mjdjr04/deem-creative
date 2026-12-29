@@ -18,7 +18,7 @@ export const experiences = [
       "Ended manual payment reconciliation for the gala by moving ticket payments into DonorDock, so every sale landed in the donor database instead of being matched by hand",
       "Wrote or coordinated five grant proposals in one summer, including a $75,000 youth-filmmaking proposal to the TD Charitable Foundation and the county's technology RFP, which I ran as master proposal coordinator",
       "Put the Club in front of regional media with three press releases in four weeks (gala preview, college partnership, gala recap), each pitched to about 30 outlets from a 54-outlet media list I keep clean",
-      "Shipped five in-house tools in about three months: the gala platform, QR contact pages for leadership (built in three days), a letterhead tool that turns a pasted draft into an on-brand PDF, an IF/THEN coding game for afterschool kids, and a grant-lead finder that logs new funders every weekday morning",
+      "Shipped five in-house tools in about three months: the gala platform, QR contact pages for leadership (built in three days), a letterhead tool that turns a pasted draft into an on-brand PDF, an IF/THEN coding game for Club Members in the afterschool program, and a grant-lead finder that logs new funders every weekday morning",
       "Drafted the digital records system staff will use to file and find documents, with a folder structure and daily scanning guide"
     ],
     "description": "I'm the person the Club hands its biggest projects to: the gala, the grants, the press, and the tools that let a small staff work like a big one.",

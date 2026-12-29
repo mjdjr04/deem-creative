@@ -15,6 +15,7 @@ const BANNED = [
   /230,975/,
   /almost halfway/i,
   /Temp Post Production/i,
+  /\bkids?\b/i, // Boys & Girls Clubs copy says Club Members or youth
 ]
 
 // The copy this rework owns. (projects is out of scope and edited in /admin.)

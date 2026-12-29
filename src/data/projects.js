@@ -119,7 +119,7 @@ export const projects = [
     group: 'bgccc',
     tags: ['Video Production', 'Nonprofit', 'Community', 'Website Support'],
     year: '2026–Present',
-    role: 'Creative Marketing Consultant',
+    role: 'Director of Special Projects (previously Creative Marketing Consultant)',
     brief: 'Video concepts, student storytelling, and donor content for a youth-serving nonprofit, plus website planning.',
     description: 'Lead multi-channel marketing initiatives spanning video production, website planning, donor communications, social media strategy, and fundraising campaigns. Produce original video content including welcome videos, student interviews, artist features, and impact-focused campaigns showcasing the organization\'s mission and community outcomes.',
     outcomes: [
@@ -145,10 +145,10 @@ export const projects = [
     category: 'Social Media & Content Strategy',
     featured: true,
     tags: ['Social Media', 'Content Strategy', 'Education', 'Nonprofit'],
-    year: '2025–Present',
+    year: '2025–2026',
     role: 'Social Media Marketing Assistant',
     brief: 'Drove 462% growth in Instagram views through strategic multi-platform content, sponsor campaigns, and student success storytelling.',
-    description: 'Manage social media strategy and content publishing across Facebook, Instagram, LinkedIn, and X to strengthen awareness of workforce development programs and student success initiatives throughout New Jersey. Create branded graphics, short-form video content, and campaign assets while executing sponsor spotlight campaigns that increase visibility for organizational supporters.',
+    description: 'Managed social media strategy and content publishing across Facebook, Instagram, LinkedIn, and X to strengthen awareness of workforce development programs and student success initiatives throughout New Jersey. Created branded graphics, short-form video content, and campaign assets while executing sponsor spotlight campaigns that increased visibility for organizational supporters.',
     outcomes: [
       '462% growth in Instagram views, 317% growth in reach, 696% growth in audience interactions',
       'Sponsor spotlight campaigns and partner recognition initiatives executed',
@@ -216,7 +216,7 @@ export const projects = [
     featured: true,
     tags: ['Video Production', 'Marketing', 'Nonprofit', 'Education'],
     year: '2025',
-    role: 'Production & Marketing Assistant',
+    role: 'Production & Marketing Intern',
     brief: 'Produced branded video content and marketing campaigns supporting educational programming, fundraising, and community engagement in Trenton.',
     description: 'Produced branded video content, marketing campaigns, and digital communications supporting educational programming and fundraising. Executed marketing plans for the Broadway Raffle campaign and Production Services initiative. Maintained and enhanced the website through Squarespace and facilitated media production instruction for 30+ high school students.',
     outcomes: [

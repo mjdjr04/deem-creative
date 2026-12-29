@@ -17,6 +17,7 @@ const DIST = 'dist'
 // description: meta description, og:description, twitter:description
 //   (omitted = the home page's, from index.html).
 // sitemap: false keeps an indexable-but-utility page out of sitemap.xml.
+// noindex: true adds a robots noindex tag (and also keeps it out of the sitemap).
 const ROUTES = {
   portfolio: {
     title: 'Portfolio | Deem Creative',
@@ -36,7 +37,7 @@ const ROUTES = {
   },
   contact: {
     title: 'Contact | Deem Creative',
-    description: 'Email, call, or send me a message about a project, a role, or a question. I usually reply within 24 hours. Based in New Jersey and Los Angeles.',
+    description: 'Email, call, or send me a message about a project, a role, or a question. I usually reply within 24 hours. Based in the New Jersey / Philadelphia area.',
   },
   experience: {
     title: 'Experience | Michael Deem Jr.',
@@ -60,6 +61,12 @@ const ROUTES = {
     title: 'Privacy | Deem Creative',
     description: 'What Deem Creative collects when you browse, send a message, book a call, or chat with the assistant, how it’s used, and how to change your cookie choice.',
     sitemap: false,
+  },
+  // Linked from email signatures and shared directly, not for search.
+  profile: {
+    title: 'Michael Deem Jr. — Profile',
+    description: 'Filmmaker and builder for organizations that serve their communities. My background, experience, selected projects, and resume in one place.',
+    noindex: true,
   },
   'work/bgccc-gala': {
     title: 'The 2026 Gala: From Film to Front Door | Deem Creative',
@@ -106,7 +113,7 @@ const addToHead = (html, tags) => html.replace('</head>', () => `  ${tags}\n  </
 const canonical = (url) => `<link rel="canonical" href="${url}" />`
 
 const shell = readFileSync(join(DIST, 'index.html'), 'utf8')
-// 404.html (the SPA fallback for /profile, /admin and unknown paths) gets the
+// 404.html (the SPA fallback for /admin and unknown paths) gets the
 // plain shell: no canonical, no JSON-LD.
 copyFileSync(join(DIST, 'index.html'), join(DIST, '404.html'))
 
@@ -117,7 +124,7 @@ writeFileSync(
   addToHead(shell, `${canonical(`${SITE}/`)}\n    <script type="application/ld+json">${jsonLd}</script>`),
 )
 
-for (const [route, { title, description }] of Object.entries(ROUTES)) {
+for (const [route, { title, description, noindex }] of Object.entries(ROUTES)) {
   const url = `${SITE}/${route}/`
   let html = shell
   html = setMeta(html, /(<meta property="og:url" content=")[^"]*/, url)
@@ -130,6 +137,7 @@ for (const [route, { title, description }] of Object.entries(ROUTES)) {
     html = setMeta(html, /(<meta name="twitter:description" content=")[^"]*/, description)
   }
   html = addToHead(html, canonical(url))
+  if (noindex) html = addToHead(html, '<meta name="robots" content="noindex" />')
   mkdirSync(join(DIST, route), { recursive: true })
   writeFileSync(join(DIST, route, 'index.html'), html)
 }
@@ -137,7 +145,7 @@ for (const [route, { title, description }] of Object.entries(ROUTES)) {
 const sitemapUrls = [
   `${SITE}/`,
   ...Object.entries(ROUTES)
-    .filter(([, entry]) => entry.sitemap !== false)
+    .filter(([, entry]) => entry.sitemap !== false && !entry.noindex)
     .map(([route]) => `${SITE}/${route}/`),
 ]
 writeFileSync(

@@ -56,7 +56,7 @@ export default function ContactPage() {
       href: settings.instagramUrl, description: "See what's being worked on", external: true,
     },
     {
-      icon: MapPin, label: 'Based in', value: 'New Jersey / Los Angeles',
+      icon: MapPin, label: 'Based in', value: 'New Jersey / Philadelphia area',
       description: 'Available for remote and hybrid engagements nationwide',
     },
   ].filter(Boolean)

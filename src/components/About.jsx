@@ -89,7 +89,7 @@ export default function About() {
 
             {/* Founder card — links to the full profile page */}
             <Link
-              to="/profile"
+              to="/profile/"
               className="group flex items-center gap-4 p-4 rounded-xl bg-brand-mid border border-brand-border mb-5 hover:border-brand-accent transition-colors"
             >
               <div className="w-12 h-12 rounded-full overflow-hidden border border-brand-accent/50 flex-shrink-0">

@@ -56,8 +56,8 @@ export const STORIES = [
     label: 'Vision',
     title: 'Every community organization deserves a story as good as its work',
     paragraphs: [
-      'The organizations doing the most important work in my community are usually the ones with the least time to tell anyone about it. A Boys & Girls Club in Vineland has the same stories as a national brand: kids growing up, families getting a hand, neighbors showing up. What it doesn’t have is a production team, a marketing department, and an IT office. It has one person, if it’s lucky.',
-      'I want to be that person, and then I want to make that person’s job easier everywhere. That means films that make people care, social that keeps them close, and simple tools that let a small staff work like a big one, so the hours go to kids and families, not spreadsheets.',
+      'The organizations doing the most important work in my community are usually the ones with the least time to tell anyone about it. A Boys & Girls Club in Vineland has the same stories as a national brand: young people growing up, families getting a hand, neighbors showing up. What it doesn’t have is a production team, a marketing department, and an IT office. It has one person, if it’s lucky.',
+      'I want to be that person, and then I want to make that person’s job easier everywhere. That means films that make people care, social that keeps them close, and simple tools that let a small staff work like a big one, so the hours go to young people and families, not spreadsheets.',
       'Long term, I want to produce: take an original idea and turn it into reality, step by step, shot by shot, whether that’s a series, a documentary, or the next big moment for an organization that deserves one.',
       'Wherever it goes, the goal is the same. Tell stories that make people care, then build what turns that care into action.',
     ],
